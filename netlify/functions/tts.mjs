@@ -20,11 +20,14 @@ export default async (request) => {
       return Response.json({ error: "Teks narasi kosong." }, { status: 400 });
     }
     if (text.length > 8000) {
-      return Response.json({ error: "Bagian teks terlalu panjang. Coba pecah menjadi bagian lebih pendek." }, { status: 400 });
+      return Response.json(
+        { error: "Bagian teks terlalu panjang. Coba pecah menjadi bagian lebih pendek." },
+        { status: 400 }
+      );
     }
 
     const endpoint =
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-tts:generateContent?key=" +
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent?key=" +
       encodeURIComponent(apiKey);
 
     const upstream = await fetch(endpoint, {
@@ -44,21 +47,34 @@ export default async (request) => {
     });
 
     const data = await upstream.json();
+
     if (!upstream.ok) {
-      const message = data?.error?.message || `Gemini API error ${upstream.status}`;
-      return Response.json({ error: message }, { status: upstream.status });
+      return Response.json(
+        { error: data?.error?.message || "Gagal membuat suara dari Gemini API." },
+        { status: upstream.status }
+      );
     }
 
-    const audioPart = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
-    if (!audioPart) {
-      return Response.json({ error: "Gemini tidak mengembalikan audio. Coba lagi dengan teks lebih pendek." }, { status: 502 });
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const audioPart = parts.find((p) => p?.inlineData?.data);
+    const audioBase64 = audioPart?.inlineData?.data;
+    const mimeType = audioPart?.inlineData?.mimeType || "audio/wav";
+
+    if (!audioBase64) {
+      return Response.json(
+        { error: "Respons Gemini tidak menyertakan data audio." },
+        { status: 500 }
+      );
     }
 
     return Response.json({
-      audioData: audioPart.inlineData.data,
-      mimeType: audioPart.inlineData.mimeType || "audio/L16;codec=pcm;rate=24000"
+      audioBase64,
+      mimeType
     });
-  } catch (error) {
-    return Response.json({ error: error.message || "Terjadi kesalahan pada server." }, { status: 500 });
+  } catch (err) {
+    return Response.json(
+      { error: err?.message || "Terjadi kesalahan pada server TTS." },
+      { status: 500 }
+    );
   }
 };
