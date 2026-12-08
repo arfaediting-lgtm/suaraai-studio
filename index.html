@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#4f46e5">
+<title>SuaraAI Studio - Text to Speech</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+body{font-family:Inter,sans-serif;background:#f8fafc}
+textarea::-webkit-scrollbar{width:8px}textarea::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:8px}
+</style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+<header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+ <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+  <div class="flex items-center space-x-3"><div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-md"><i data-lucide="mic" class="w-6 h-6"></i></div>
+   <div><h1 class="text-xl font-bold text-slate-900">SuaraAI Studio</h1><p class="text-xs text-slate-500 font-medium">Generator Suara & Narasi AI</p></div>
+  </div>
+  <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">MP3 Ready</span>
+ </div>
+</header>
+<main class="flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+ <div id="notificationBox" class="hidden rounded-xl p-4 border text-sm font-medium flex items-center justify-between shadow-sm">
+  <div class="flex items-center space-x-3"><i id="notificationIcon" data-lucide="info" class="w-5 h-5"></i><span id="notificationText"></span></div>
+  <button onclick="hideNotification()" class="p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+ </div>
+ <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-6">
+  <div class="flex items-center space-x-2 border-b border-slate-100 pb-3"><i data-lucide="sliders" class="w-5 h-5 text-indigo-600"></i><h2 class="font-semibold">Pengaturan Karakter & Gaya Bicara</h2></div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+   <div><label for="languageSelect" class="block text-sm font-semibold mb-1.5">Bahasa & Aksen</label>
+    <select id="languageSelect" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm">
+     <option value="Bahasa Indonesia" selected>🇮🇩 Bahasa Indonesia (Standar)</option>
+     <option value="Bahasa Indonesia dengan logat Jawa halus">🇮🇩 Bahasa Indonesia (Logat Jawa Halus)</option>
+     <option value="Bahasa Indonesia dengan logat Betawi santai">🇮🇩 Bahasa Indonesia (Logat Betawi / Jakarta)</option>
+     <option value="Bahasa Indonesia dengan logat Sunda ramah">🇮🇩 Bahasa Indonesia (Logat Sunda Ramah)</option>
+     <option value="Bahasa Inggris (English US)">🇺🇸 Bahasa Inggris (English US)</option>
+    </select>
+   </div>
+   <div><label class="block text-sm font-semibold mb-1.5">Jenis Kelamin Karakter</label>
+    <div class="grid grid-cols-2 gap-3">
+     <button type="button" id="btnGenderFemale" onclick="selectGender('female')" class="gender-btn py-2.5 px-4 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-semibold text-sm">Wanita</button>
+     <button type="button" id="btnGenderMale" onclick="selectGender('male')" class="gender-btn py-2.5 px-4 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm">Pria</button>
+    </div>
+   </div>
+   <div><label for="voiceTypeSelect" class="block text-sm font-semibold mb-1.5">Tipe Karakter Suara</label><select id="voiceTypeSelect" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm"></select></div>
+   <div><label for="emotionSelect" class="block text-sm font-semibold mb-1.5">Emosi & Nuansa (Vibe)</label>
+    <select id="emotionSelect" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm">
+     <option value="natural dan ramah">😊 Natural & Ramah</option>
+     <option value="sangat ceria, bersemangat, dan penuh energi">🤩 Ceria & Bersemangat</option>
+     <option value="sedih, lirih, dan penuh haru">😢 Sedih & Mengharukan</option>
+     <option value="puitis, lembut, mendalam, dan dramatis">📜 Puitis & Mendalam</option>
+     <option value="tegas, berwibawa, dan profesional seperti pembawa berita">🎙️ Tegas & Profesional</option>
+     <option value="berbisik misterius dan pelan">🤫 Berbisik & Misterius</option>
+     <option value="santai, akrab seperti sedang mengobrol dengan teman">☕ Santai & Akrab</option>
+    </select>
+   </div>
+  </div>
+ </section>
+ <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+   <label for="narrationInput" class="font-semibold flex items-center gap-2"><i data-lucide="file-text" class="w-5 h-5 text-indigo-600"></i>Teks Narasi</label>
+   <div class="flex gap-2"><button onclick="insertSampleText()" class="text-xs font-medium text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg">Isi Contoh Teks</button><button onclick="clearText()" class="text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg">Hapus Teks</button></div>
+  </div>
+  <textarea id="narrationInput" rows="8" placeholder="Ketik atau tempelkan naskah narasi Anda di sini..." class="w-full p-4 bg-slate-50 border border-slate-300 rounded-xl text-base leading-relaxed resize-y" oninput="updateStats()"></textarea>
+  <div class="flex flex-wrap justify-between text-xs text-slate-500"><span>Jumlah Karakter: <b id="charCount">0</b> · Jumlah Kata: <b id="wordCount">0</b></span><span class="text-emerald-600">Teks panjang diproses per bagian</span></div>
+  <button id="generateBtn" onclick="generateSpeech()" class="w-full py-3.5 px-6 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md flex items-center justify-center gap-2 disabled:opacity-60" type="button"><i data-lucide="sparkles" class="w-5 h-5"></i><span id="generateBtnText">Buat Suara & Konversi ke MP3</span></button>
+ </section>
+ <section id="resultPanel" class="hidden bg-gradient-to-br from-indigo-50 to-slate-100 rounded-2xl border border-indigo-200 p-5 sm:p-6 space-y-5">
+  <div class="flex items-center justify-between border-b border-indigo-200 pb-3"><h3 class="font-bold">Hasil Audio Siap Diputar & Diunduh</h3><span id="audioMetaBadge" class="text-xs font-semibold px-2.5 py-1 bg-white text-indigo-700 rounded-lg border">Format: MP3</span></div>
+  <div class="bg-white p-3 rounded-xl border"><audio id="audioPlayer" controls class="w-full"></audio></div>
+  <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+   <p class="text-xs text-slate-600">Tekan tombol unduh. Jika browser bertanya, izinkan penyimpanan file.</p>
+   <button id="downloadMp3Btn" type="button" onclick="downloadMP3()" class="w-full sm:w-auto py-3 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-md flex items-center justify-center gap-2"><i data-lucide="download" class="w-5 h-5"></i>Unduh Audio (.MP3)</button>
+  </div>
+ </section>
+</main>
+<footer class="bg-white border-t border-slate-200 py-4 mt-8"><div class="max-w-4xl mx-auto px-4 text-center text-xs text-slate-400">SuaraAI Studio · Gemini Text-to-Speech</div></footer>
+<script>
+lucide.createIcons();
+const voiceProfiles={
+ female:[{id:'Aoede',name:'Ayu - Lembut & Anggun'},{id:'Kore',name:'Sari - Tegas & Jelas'},{id:'Leda',name:'Nadia - Muda & Ceria'},{id:'Despina',name:'Laras - Halus & Menenangkan'},{id:'Sulafat',name:'Maya - Hangat & Ramah'}],
+ male:[{id:'Puck',name:'Bima - Energik & Upbeat'},{id:'Charon',name:'Raka - Berat & Informatif'},{id:'Fenrir',name:'Dimas - Ekspresif & Bersemangat'},{id:'Orus',name:'Arif - Berwibawa & Mantap'},{id:'Iapetus',name:'Bagas - Jernih & Santai'}]
+};
+let currentGender='female', currentMp3Blob=null, currentMp3Url=null;
+window.addEventListener('load',()=>{selectGender('female');updateStats()});
+function selectGender(gender){
+ currentGender=gender;
+ const f=document.getElementById('btnGenderFemale'),m=document.getElementById('btnGenderMale');
+ f.className=gender==='female'?'gender-btn py-2.5 px-4 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-semibold text-sm':'gender-btn py-2.5 px-4 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm';
+ m.className=gender==='male'?'gender-btn py-2.5 px-4 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-semibold text-sm':'gender-btn py-2.5 px-4 rounded-xl border border-slate-300 text-slate-600 font-semibold text-sm';
+ const sel=document.getElementById('voiceTypeSelect');sel.innerHTML='';
+ voiceProfiles[gender].forEach(v=>{const o=document.createElement('option');o.value=v.id;o.textContent=v.name;sel.appendChild(o)});
+}
+function updateStats(){const t=document.getElementById('narrationInput').value;document.getElementById('charCount').textContent=t.length.toLocaleString('id-ID');document.getElementById('wordCount').textContent=(t.trim()?t.trim().split(/\s+/).length:0).toLocaleString('id-ID')}
+function insertSampleText(){document.getElementById('narrationInput').value='Di sebuah desa yang sunyi, seorang pemuda mendengar suara ketukan dari dalam rumah kosong. Awalnya ia mengira itu hanya suara angin. Namun, ketukan itu terdengar lagi, kali ini tepat dari belakang pintu kamarnya.';updateStats();hideNotification()}
+function clearText(){document.getElementById('narrationInput').value='';updateStats();hideNotification()}
+function showNotification(message,type='info'){
+ const b=document.getElementById('notificationBox'),i=document.getElementById('notificationIcon');
+ b.className='rounded-xl p-4 border text-sm font-medium flex items-center justify-between shadow-sm '+(type==='error'?'bg-red-50 text-red-700 border-red-200':type==='success'?'bg-emerald-50 text-emerald-700 border-emerald-200':'bg-indigo-50 text-indigo-700 border-indigo-200');
+ i.setAttribute('data-lucide',type==='error'?'alert-circle':type==='success'?'check-circle-2':'info');document.getElementById('notificationText').textContent=message;lucide.createIcons();
+}
+function hideNotification(){document.getElementById('notificationBox').classList.add('hidden')}
+function splitText(text,max=1100){
+ const out=[];let remaining=text.trim();
+ while(remaining.length>max){let cut=-1;for(const mark of ['. ','! ','? ','\n'])cut=Math.max(cut,remaining.lastIndexOf(mark,max));if(cut<Math.floor(max*.45))cut=remaining.lastIndexOf(' ',max);if(cut<1)cut=max;else if(remaining[cut]===' '||remaining[cut]==='\n')cut+=1;else cut+=1;out.push(remaining.slice(0,cut).trim());remaining=remaining.slice(cut).trim()}
+ if(remaining)out.push(remaining);return out;
+}
+function base64ToInt16(base64){
+ const binary=atob(base64),bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ const evenLength=bytes.length-(bytes.length%2),view=new DataView(bytes.buffer,bytes.byteOffset,evenLength),samples=new Int16Array(evenLength/2);
+ for(let i=0;i<samples.length;i++)samples[i]=view.getInt16(i*2,true);
+ return samples;
+}
+function concatInt16(arrays){const total=arrays.reduce((n,a)=>n+a.length,0),out=new Int16Array(total);let p=0;for(const a of arrays){out.set(a,p);p+=a.length}return out}
+function encodePcmToMp3(samples,rate=24000){
+ if(!window.lamejs)throw new Error('Library encoder MP3 belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
+ const enc=new lamejs.Mp3Encoder(1,rate,128),parts=[],size=1152;
+ for(let i=0;i<samples.length;i+=size){const buf=enc.encodeBuffer(samples.subarray(i,i+size));if(buf.length)parts.push(new Uint8Array(buf))}
+ const last=enc.flush();if(last.length)parts.push(new Uint8Array(last));
+ return new Blob(parts,{type:'audio/mpeg'});
+}
+async function generateSpeech(){
+ const raw=document.getElementById('narrationInput').value.trim();
+ if(!raw){showNotification('Masukkan teks narasi terlebih dahulu.','error');return}
+ const btn=document.getElementById('generateBtn'),btnText=document.getElementById('generateBtnText'),panel=document.getElementById('resultPanel');
+ btn.disabled=true;panel.classList.add('hidden');hideNotification();
+ try{
+  const chunks=splitText(raw),pcm=[];let sampleRate=24000;
+  for(let i=0;i<chunks.length;i++){
+   btnText.textContent=`Memproses bagian ${i+1} dari ${chunks.length}...`;
+   const prompt=`Bacakan teks berikut dalam ${document.getElementById('languageSelect').value} dengan gaya bicara ${document.getElementById('emotionSelect').value}. Bacakan naskah apa adanya, jangan menambahkan pengantar atau penutup:\n\n${chunks[i]}`;
+   const response=await fetch('/.netlify/functions/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:prompt,voiceName:document.getElementById('voiceTypeSelect').value})});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||`Server error ${response.status}`);
+   if(!result.audioData)throw new Error('Server tidak mengirim data audio.');
+   const match=(result.mimeType||'').match(/rate=(\d+)/);if(match)sampleRate=Number(match[1]);
+   pcm.push(base64ToInt16(result.audioData));
+  }
+  btnText.textContent='Menyusun file MP3...';
+  const blob=encodePcmToMp3(concatInt16(pcm),sampleRate);
+  if(currentMp3Url)URL.revokeObjectURL(currentMp3Url);
+  currentMp3Blob=blob;currentMp3Url=URL.createObjectURL(blob);
+  document.getElementById('audioPlayer').src=currentMp3Url;
+  document.getElementById('audioMetaBadge').textContent=`MP3 · ${(blob.size/1024).toFixed(1)} KB`;
+  panel.classList.remove('hidden');showNotification('Audio berhasil dibuat. Tekan Unduh Audio untuk menyimpan MP3.','success');
+ }catch(err){console.error(err);showNotification(err.message||'Gagal membuat audio. Coba lagi.','error')}
+ finally{btn.disabled=false;btnText.textContent='Buat Suara & Konversi ke MP3'}
+}
+function downloadMP3(){
+ if(!currentMp3Blob){showNotification('Buat audio terlebih dahulu.','error');return}
+ const url=URL.createObjectURL(currentMp3Blob),a=document.createElement('a');
+ const voice=document.getElementById('voiceTypeSelect').value;
+ a.href=url;a.download=`SuaraAI_${voice}_${new Date().toISOString().replace(/[:.]/g,'-')}.mp3`;
+ a.style.display='none';document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),120000);
+ showNotification('Perintah unduh dikirim. Periksa folder Download pada HP.','success');
+}
+</script>
+</body>
+</html>
